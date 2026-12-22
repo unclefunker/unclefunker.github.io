@@ -5,7 +5,10 @@
       "namespace": "android_app",
       "package_name": "com.romanticrider.spacetime",
       "sha256_cert_fingerprints": [
-        "AB:17:8C:6A:BB:AE:AA:0D:B2:A3:53:BE:6A:69:B3:C7:94:FE:DA:43:09:5D:88:E8:AC:B5:FE:7D:F4:47:06:7A"
+        "AB:17:8C:6A:BB:AE:AA:0D:B2:A3:53:BE:6A:69:B3:C7:94:FE:DA:43:09:5D:88:E8:AC:B5:FE:7D:F4:47:06:7A",
+        "88:B1:6E:5E:01:7D:41:E6:1F:35:5F:42:9B:B4:FA:5E:0D:ED:D9:20:6E:D3:97:80:27:CE:4F:B8:E3:55:4A:54",
+        "56:AC:C9:A0:E7:B7:C2:81:82:90:89:99:9C:CE:D1:96:D9:B7:E8:64:97:2D:F0:24:34:1C:A4:BA:9C:E0:AC:9F",
+        "69:FF:7F:5E:16:2F:A0:B3:B2:B6:41:6E:8B:E0:88:95:3F:6B:46:27:65:B0:E8:61:B0:AC:E5:B3:45:1C:39:0B"
       ]
     }
   },
