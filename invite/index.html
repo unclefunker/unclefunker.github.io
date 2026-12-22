@@ -264,6 +264,12 @@
               location.href = 'kakaotalk://web/openExternal?url='
                 + encodeURIComponent(
                   'https://romanticrider.net/invite/?invite=' + code);
+              // 넘긴 뒤 이 창은 닫는다 — 안 닫으면 카카오톡으로 돌아왔을 때 이 페이지가
+              // 그대로 남아 「앱이 있는데 왜 이게 보이지」가 된다(2026-12-22 A51 실측).
+              // 바로 이어 부르면 앞의 넘김을 지우므로 잠깐 띄운다.
+              setTimeout(() => {
+                location.href = 'kakaotalk://inappbrowser/close';
+              }, 800);
             }
           } catch (_) { /* 단추로 간다 */ }
         }
