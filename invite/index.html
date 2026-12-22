@@ -88,6 +88,32 @@
     }
     .store:hover { transform: translateY(-1px); opacity: 0.93; }
     .store:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+    /* 코드 복사 — 손으로 옮겨 적는 길(앱의 「초대 코드로 참여」)을 한 번에. */
+    .copy-row { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.6rem; }
+    .copy {
+      padding: 0.45rem 0.95rem;
+      border: 0;
+      border-radius: 999px;
+      background: var(--line);
+      color: var(--blue);
+      font: inherit;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), opacity 140ms;
+    }
+    .copy:hover { opacity: 0.85; }
+    .copy:active { transform: scale(0.97); }
+    .copy:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+    .copied { font-size: 0.85rem; color: var(--muted); }
+    /* 「앱에서 열기」가 보일 때 설치 단추는 한 걸음 물러난다 — 둘이 같은 무게면 무엇을 누를지 모른다. */
+    .store.secondary {
+      margin-top: 0.75rem;
+      background: transparent;
+      color: var(--blue);
+      box-shadow: inset 0 0 0 2px var(--blue);
+    }
+    .open-hint { margin-top: 1rem; font-size: 0.95rem; }
     .note { margin-top: 1.25rem; font-size: 0.88rem; color: var(--muted); }
     [hidden] { display: none !important; }
   </style>
@@ -104,7 +130,15 @@
       <span class="code-label" id="code-label">초대 코드</span>
       <!-- 코드는 주소에 실려 온다. 앱을 설치한 뒤 이 코드를 직접 넣으면 같은 그룹으로 들어간다. -->
       <p class="code" id="code"></p>
+      <div class="copy-row">
+        <button type="button" class="copy" id="copy">코드 복사</button>
+        <span class="copied" id="copied" role="status" aria-live="polite"></span>
+      </div>
     </section>
+
+    <!-- 안드로이드에서 코드가 있을 때만 보인다(아래 스크립트). 앱이 있으면 참여 창으로, 없으면 Play 로 간다. -->
+    <p class="open-hint" id="open-hint" hidden>앱이 이미 있다면 아래 단추를 눌러 주세요.</p>
+    <a class="store" id="open-app" hidden href="#">앱에서 열기</a>
 
     <a class="store" id="store"
        href="https://play.google.com/store/apps/details?id=com.romanticrider.spacetime">
@@ -139,6 +173,36 @@
       document.getElementById('code').textContent = code;
       document.getElementById('code-box').hidden = false;
 
+      // 코드 복사 — 클립보드에만 쓴다(어디로도 보내지 않는다).
+      // 인앱 브라우저 가운데 clipboard API 를 막는 곳이 있어 옛 방식을 뒤에 둔다.
+      // 둘 다 안 되면 거짓으로 「복사했어요」라고 하지 않는다.
+      const copied = document.getElementById('copied');
+      const legacyCopy = () => {
+        const box = document.createElement('textarea');
+        box.value = code;
+        box.setAttribute('readonly', '');
+        box.style.position = 'fixed';
+        box.style.opacity = '0';
+        document.body.appendChild(box);
+        box.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch (_) { ok = false; }
+        document.body.removeChild(box);
+        return ok;
+      };
+      document.getElementById('copy').addEventListener('click', async () => {
+        let ok = false;
+        try {
+          await navigator.clipboard.writeText(code);
+          ok = true;
+        } catch (_) {
+          ok = legacyCopy();
+        }
+        copied.textContent = ok
+          ? '복사했어요'
+          : '복사하지 못했어요. 코드를 길게 눌러 복사해 주세요.';
+      });
+
       // 설치 후에도 코드가 따라가도록 Play 링크에 referrer 를 싣는다.
       //
       // ✅ **읽는 쪽이 앱에 있다** — `install_referrer_invite.dart`(SP-233 디퍼드
@@ -166,6 +230,44 @@
       store.href =
         'https://play.google.com/store/apps/details?id=com.romanticrider.spacetime'
         + '&referrer=' + referrer;
+
+      // 🔴 **인앱 브라우저는 링크를 OS 에 넘기지 않는다** (2026-12-22 실측 — 카카오톡).
+      //    앱 링크 인증이 멀쩡해도, 카카오톡이 이 주소를 제 브라우저로 직접 열면
+      //    앱이 깔린 사람에게도 이 페이지가 뜬다. 그 자리에서 Play 로 보내면
+      //    「열기」가 앱을 그냥 앞으로 올릴 뿐 초대는 따라가지 않는다.
+      //    intent 주소는 패키지를 지정해 앱을 직접 부른다 — 앱이 없으면
+      //    fallback(= 위 Play 주소, referrer 포함)으로 간다.
+      // ⚠️ 저절로 넘기지 않는다(단추만). 앱이 없는 사람의 일반 브라우저에서
+      //    이 페이지가 뜨자마자 Play 로 튀면 코드를 볼 틈이 없다.
+      if (/Android/i.test(navigator.userAgent)) {
+        const open = document.getElementById('open-app');
+        open.href =
+          'intent://romanticrider.net/invite/?invite=' + code
+          + '#Intent;scheme=https;package=com.romanticrider.spacetime;'
+          + 'S.browser_fallback_url=' + encodeURIComponent(store.href) + ';end';
+        open.hidden = false;
+        document.getElementById('open-hint').hidden = false;
+        store.classList.add('secondary');
+
+        // 🔴 **카카오톡은 단추 없이 넘긴다.** 카카오톡 브라우저의 메뉴 「다른
+        //    브라우저로 열기」를 누르면 OS 가 링크를 받아 앱의 참여 창으로 바로
+        //    간다(2026-12-22 A51 실측). 아래 주소는 그 메뉴를 페이지가 대신
+        //    누르는 것이다 — 앱이 없으면 기본 브라우저가 이 페이지를 그대로 연다
+        //    (그쪽 UA 에는 KAKAOTALK 이 없어 다시 돌지 않는다).
+        // ⚠️ 한 번만 한다. 사용자가 카카오톡으로 돌아왔을 때 또 튀면 이 화면의
+        //    코드를 볼 수 없다. 저장소를 못 쓰는 환경이면 넘기지 않는다(단추가 있다).
+        if (/KAKAOTALK/i.test(navigator.userAgent)) {
+          try {
+            const key = 'invite-handoff:' + code;
+            if (!sessionStorage.getItem(key)) {
+              sessionStorage.setItem(key, '1');
+              location.href = 'kakaotalk://web/openExternal?url='
+                + encodeURIComponent(
+                  'https://romanticrider.net/invite/?invite=' + code);
+            }
+          } catch (_) { /* 단추로 간다 */ }
+        }
+      }
     }
   </script>
 </body>
